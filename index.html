@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Калькулятор шин</title>
+  
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+  
+  <style>
+    body{font-family:Inter,Segoe UI,Arial;padding:18px;margin:0;transition:background-color 0.3s ease;}
+    .open-btn{
+      display:block;
+      margin:100px auto;
+      padding:14px 24px;
+      font-size:18px;
+      background:#1976d2;
+      color:#fff;
+      border:0;
+      border-radius:10px;
+      cursor:pointer;
+    }
+    .wrap{display:none; max-width:1000px;margin:0 auto;background:#fff;padding:18px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,0.06);color: #222 !important;}
+    .wrap * {color: #222 !important;}
+    .wrap h1,.wrap h2,.wrap h3,.wrap p,.wrap span,.wrap div,.wrap label,.wrap strong {color: #222 !important;}
+    .wrap svg .label-text {fill: #222 !important;}
+    h1{font-size:20px;margin:0 0 12px}
+    .columns{display:flex;gap:24px;flex-wrap:wrap}
+    .card{flex:1;min-width:280px;padding:12px;border:1px solid #eee;border-radius:8px}
+    label{display:block;margin-top:8px;font-size:13px}
+    select,input{width:100%;padding:8px;margin-top:6px;border-radius:6px;border:1px solid #ddd;box-sizing:border-box}
+    .row{display:flex;gap:8px}
+    .row > *{flex:1}
+    .result{margin-top:12px;padding:10px;background:#fafafa;border-radius:8px;border:1px dashed #eee}
+    svg{max-width:100%;height:380px; border: 1px solid #eee; border-radius: 8px;} 
+    footer{margin-top:12px;font-size:13px;color:#555}
+    button{margin-top:10px;padding:8px 12px;border-radius:8px;border:0;background:#1976d2;color:#fff;cursor:pointer}
+    
+    .axis { stroke: #555; stroke-width: 0.5px; }
+    .tire-profile { fill: #222; }
+    .rim-profile { fill: #ccc; stroke: #999; stroke-width: 1px; }
+    .old-tire-outline { fill: none; stroke: #f00; stroke-dasharray: 4 2; }
+    .new-tire-outline { fill: none; stroke: #2196f3; stroke-width: 2px; }
+    .label-text { font-size: 10px; }
+    .dim-line { stroke: #000; stroke-width: 0.5px; fill: none; }
+    .dim-arrow { fill: #000; }
+
+    #engine-viewer {
+        width: 100%;
+        height: 400px;
+        margin-top: 10px;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        background: #f0f0f0;
+    }
+    
+    .model-error {
+        color: #d32f2f;
+        text-align: center;
+        padding: 20px;
+        background: #ffebee;
+        border-radius: 8px;
+        margin-top: 10px;
+    }
+
+    /* Стили для выбора фона вверху */
+    .bg-controls-top {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin: 0 0 20px 0;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+    }
+    .bg-controls-top label {
+        font-weight: bold;
+        margin: 0;
+        white-space: nowrap;
+    }
+    .bg-options {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    /* Стили для выбора моделей рядом с 3D просмотрщиком */
+    .model-controls {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin: 20px 0 10px 0;
+        flex-wrap: wrap;
+    }
+    .model-select-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .model-select-group label {
+        font-weight: bold;
+        margin: 0;
+        white-space: nowrap;
+    }
+    .model-select-group select {
+        width: 200px;
+        margin: 0;
+    }
+
+    .bg-option {
+        display: inline-block;
+        width: 25px;
+        height: 25px;
+        border-radius: 50%;
+        margin: 0 2px;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: transform 0.2s ease;
+    }
+    .bg-option:hover {
+        transform: scale(1.1);
+    }
+    .bg-option.active {
+        border-color: #333;
+        transform: scale(1.1);
+    }
+
+    /* Цвета фона */
+    .bg-red { background: #ffebee; }
+    .bg-black { background: #000; }
+    /* .bg-blue { background: #e3f2fd; }
+    .bg-dark-blue { background: #0d47a1; }
+    .bg-gray { background: #f5f5f5; }
+    .bg-light-gray { background: #fafafa; }
+    .bg-dark-green { background: #1b5e20; } */
+
+    @media (max-width: 768px) {
+        body{padding:12px}
+        .wrap{padding:12px}
+        .columns{flex-direction:column}
+        .card{min-width:auto}
+        .row{flex-direction:column}
+        svg{height:300px}
+        #engine-viewer{height:300px}
+        .open-btn{margin:50px auto;padding:12px 20px;font-size:16px}
+        .bg-controls-top{flex-direction:column;align-items:flex-start;gap:10px}
+        .model-controls{flex-direction:column;align-items:flex-start;gap:10px}
+        .model-select-group{width:100%}
+        .model-select-group select{width:100%}
+    }
+
+    @media (max-width: 480px) {
+        h1{font-size:18px}
+        button{padding:10px 16px;font-size:14px}
+        #engine-viewer{height:250px}
+        svg{height:250px}
+        .bg-option{width:20px;height:20px}
+    }
+  </style>
+</head>
+<body class="bg-light-gray">
+
+<button class="open-btn" id="openCalc">Открыть калькулятор</button>
+
+<div class="wrap" id="calculator">
+
+  <h1>Калькулятор шин — сравнение старого и нового размера</h1>
+
+  <!-- Выбор цвета фона - вверху -->
+  <div class="bg-controls-top">
+    <label>🎨 Цвет фона:</label>
+    <div class="bg-options">
+      <span class="bg-option bg-red active" onclick="changeBackground('bg-red')" title="Красный"></span>
+      <span class="bg-option bg-black" onclick="changeBackground('bg-black')" title="Черный"></span>
+      <span class="bg-option bg-blue" onclick="changeBackground('bg-blue')" title="Синий"></span>
+      <span class="bg-option bg-dark-blue" onclick="changeBackground('bg-dark-blue')" title="Темно-синий"></span>
+      <span class="bg-option bg-gray" onclick="changeBackground('bg-gray')" title="Серый"></span>
+      <span class="bg-option bg-light-gray" onclick="changeBackground('bg-light-gray')" title="Светло-серый"></span>
+      <span class="bg-option bg-dark-green" onclick="changeBackground('bg-dark-green')" title="Темно-зеленый"></span>
+    </div>
+  </div>
+
+  <div class="columns">
+    <div class="card">
+      <strong>Прежний размер</strong>
+      <div class="row">
+        <div><label>Ширина (мм)</label><input id="old_w" type="number" value="235" /></div>
+        <div><label>Профиль (%)</label><input id="old_aspect" type="number" value="55" /></div>
+        <div><label>R (дюймы)</label><input id="old_r" type="number" value="17" /></div>
+      </div>
+      <label>Ширина диска (дюймы)</label><input id="old_rimw" type="number" value="8" />
+      <label>ET (вылет, мм)</label><input id="old_et" type="number" value="40" />
+    </div>
+
+    <div class="card">
+      <strong>Новый размер</strong>
+      <div class="row">
+        <div><label>Ширина (мм)</label><input id="new_w" type="number" value="195" /></div>
+        <div><label>Профиль (%)</label><input id="new_aspect" type="number" value="60" /></div>
+        <div><label>R (дюймы)</label><input id="new_r" type="number" value="24" /></div>
+      </div>
+      <label>Ширина диска (дюймы)</label><input id="new_rimw" type="number" value="7.5" step="0.5" />
+      <label>ET (вылет, мм)</label><input id="new_et" type="number" value="40" />
+    </div>
+  </div>
+
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+    <button id="calc">Рассчитать</button>
+    <button id="reset">Сброс</button>
+  </div>
+
+  <div class="result" id="results">Нажмите "Рассчитать", чтобы увидеть результаты.</div>
+
+  <svg id="viz" viewBox="0 0 600 380"></svg>
+
+  <footer>Простой калькулятор шин. Сверяйтесь с рекомендациями производителя.</footer>
+  
+  <!-- Выбор моделей - рядом с 3D моделью -->
+  <div class="model-controls">
+    <div class="model-select-group">
+      <label>🔧 3D Модель:</label>
+      <select id="model-selector" onchange="changeModel(this.value)">
+        <option value="model1.glb">Модель 1</option>
+        <option value="model2.glb">Модель 2</option>
+        <option value="model3.glb">Модель 3</option>
+      </select>
+    </div>
+  </div>
+  
+  <model-viewer 
+    id="engine-viewer"
+    src="model1.glb" 
+    alt="3D Модель"
+    auto-rotate 
+    camera-controls 
+    shadow-intensity="1"
+    exposure="1.5"
+    ar
+    loading="eager"
+    style="width:100%;height:400px"
+  >
+    <div class="model-upload" slot="poster" style="text-align: center; padding: 20px;">
+      <p style="font-size: 14px; color: #666;">Загрузка 3D модели...</p>
+    </div>
+  </model-viewer>
+  
+  <div id="model-status"></div>
+  
+</div>
+
+<script>
+  // Константа для перевода дюймов в мм
+  const INCH_TO_MM = 25.4;
+
+  // Функция смены фона
+  function changeBackground(bgClass) {
+    // Удаляем все классы фона
+    const body = document.body;
+    body.className = body.className.replace(/bg-\w+/g, '');
+    // Добавляем выбранный класс
+    body.classList.add(bgClass);
+    
+    // Обновляем активный элемент
+    document.querySelectorAll('.bg-option').forEach(opt => {
+      opt.classList.remove('active');
+    });
+    event.target.classList.add('active');
+  }
+
+  // Функция для смены модели
+  function changeModel(modelUrl) {
+    const viewer = document.getElementById('engine-viewer');
+    const status = document.getElementById('model-status');
+    
+    status.innerHTML = '<div style="text-align: center; color: #1976d2;">Загрузка модели...</div>';
+    
+    viewer.src = modelUrl;
+    
+    // Обработчики событий загрузки модели
+    viewer.addEventListener('load', () => {
+      status.innerHTML = '<div style="text-align: center; color: #4caf50;">Модель успешно загружена!</div>';
+      setTimeout(() => { status.innerHTML = ''; }, 3000);
+    });
+    
+    viewer.addEventListener('error', (e) => {
+      console.error('Ошибка загрузки модели:', e);
+      status.innerHTML = `<div class="model-error">
+        Ошибка загрузки модели "${modelUrl}". Убедитесь, что файл существует в папке с проектом.
+      </div>`;
+    });
+  }
+
+  // Кнопка открытия калькулятора
+  document.getElementById("openCalc").addEventListener("click", function(){
+    document.getElementById("calculator").style.display = "block";
+    this.style.display = "none";
+  });
+
+  // Инициализация при загрузке страницы
+  document.addEventListener('DOMContentLoaded', function() {
+    const viewer = document.getElementById('engine-viewer');
+    const status = document.getElementById('model-status');
+    
+    // Добавляем обработчики событий для основной модели
+    viewer.addEventListener('load', () => {
+      console.log('3D модель успешно загружена');
+      status.innerHTML = '';
+    });
+    
+    viewer.addEventListener('error', (e) => {
+      console.error('Ошибка загрузки 3D модели:', e);
+      status.innerHTML = `<div class="model-error">
+        Не удалось загрузить 3D модель. Возможные причины:
+        <ul style="text-align: left; display: inline-block;">
+          <li>Файлы model1.glb, model2.glb, model3.glb не найдены</li>
+          <li>Проблемы с подключением к интернету</li>
+          <li>Браузер не поддерживает WebGL</li>
+        </ul>
+        <p>Убедитесь, что файлы находятся в той же папке, что и HTML файл.</p>
+      </div>`;
+    });
+
+    // Проверяем поддержку WebGL
+    if (!isWebGLAvailable()) {
+      status.innerHTML = `<div class="model-error">
+        Ваш браузер не поддерживает WebGL. 3D модели не будут работать.
+        <br>Пожалуйста, обновите браузер или используйте другой.
+      </div>`;
+    }
+  });
+
+  // Проверка поддержки WebGL
+  function isWebGLAvailable() {
+    try {
+      const canvas = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && 
+        (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Остальной код калькулятора остается без изменений
+  function tireMetrics(width_mm, aspect, rim_in, rim_w_in, et_mm){
+    const rim_mm = rim_in * INCH_TO_MM;
+    const rim_w_mm = rim_w_in * INCH_TO_MM;
+    const side_mm = width_mm * (aspect/100);
+    const diameter = rim_mm + 2 * side_mm;
+    const circumference = Math.PI * diameter;
+    const revs_per_km = 1000000 / circumference; 
+    
+    const half_width = width_mm / 2;
+    
+    return {
+      width_mm, aspect, rim_in, rim_w_in, et_mm,
+      rim_mm, rim_w_mm, side_mm, diameter, circumference, revs_per_km,
+      half_width
+    };
+  }
+
+  function drawLine(svg, x1, y1, x2, y2, className = 'axis', strokeWidth = '0.5') {
+      const line = document.createElementNS("http://www.w3.org/2000/svg","line");
+      line.setAttribute("x1", x1);
+      line.setAttribute("y1", y1);
+      line.setAttribute("x2", x2);
+      line.setAttribute("y2", y2);
+      line.setAttribute("class", className);
+      line.setAttribute("stroke-width", strokeWidth);
+      svg.appendChild(line);
+      return line;
+  }
+  
+  function drawText(svg, x, y, text, className = 'label-text', anchor = 'start', color = '#222') {
+      const t = document.createElementNS("http://www.w3.org/2000/svg","text");
+      t.textContent = text;
+      t.setAttribute("x", x);
+      t.setAttribute("y", y);
+      t.setAttribute("class", className);
+      t.setAttribute("text-anchor", anchor);
+      t.setAttribute("fill", color);
+      svg.appendChild(t);
+      return t;
+  }
+
+  function drawDimensionLine(svg, x1, y1, x2, y2, text, textOffset = 10, textAnchor = 'middle') {
+      const arrowSize = 4;
+      
+      drawLine(svg, x1, y1, x2, y2, 'dim-line');
+
+      const arrow1 = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      let angle1 = Math.atan2(y2 - y1, x2 - x1);
+      arrow1.setAttribute("points", 
+          `${x1 - arrowSize * Math.cos(angle1 + Math.PI / 6)},${y1 - arrowSize * Math.sin(angle1 + Math.PI / 6)} ` +
+          `${x1},${y1} ` +
+          `${x1 - arrowSize * Math.cos(angle1 - Math.PI / 6)},${y1 - arrowSize * Math.sin(angle1 - Math.PI / 6)}`
+      );
+      arrow1.setAttribute("class", "dim-arrow");
+      svg.appendChild(arrow1);
+
+      const arrow2 = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      let angle2 = Math.atan2(y1 - y2, x1 - x2);
+      arrow2.setAttribute("points", 
+          `${x2 - arrowSize * Math.cos(angle2 + Math.PI / 6)},${y2 - arrowSize * Math.sin(angle2 + Math.PI / 6)} ` +
+          `${x2},${y2} ` +
+          `${x2 - arrowSize * Math.cos(angle2 - Math.PI / 6)},${y2 - arrowSize * Math.sin(angle2 - Math.PI / 6)}`
+      );
+      arrow2.setAttribute("class", "dim-arrow");
+      svg.appendChild(arrow2);
+
+      const midX = (x1 + x2) / 2;
+      const midY = (y1 + y2) / 2;
+      
+      let textX = midX;
+      let textY = midY + textOffset;
+      if (textAnchor === 'middle') {
+         if (Math.abs(x1 - x2) < 1) {
+            textX += textOffset;
+            textY = midY;
+         }
+      }
+      
+      drawText(svg, textX, textY, text, 'label-text', textAnchor);
+  }
+
+  function renderViz(oldM, newM){
+    const svg = document.getElementById('viz');
+    svg.innerHTML = '';
+    const w = 600, h = 380;
+    const cx1 = 150, cx2 = 450, cy = h/2 + 20;
+
+    const max_diameter = Math.max(oldM.diameter, newM.diameter);
+    const scale = (h * 0.7) / max_diameter;
+
+    function drawProfile(cx, metrics, type) {
+      const { diameter, rim_mm, side_mm, width_mm, rim_w_mm, et_mm } = metrics;
+      const r_tire_mm = diameter / 2;
+      const r_rim_mm = rim_mm / 2;
+      const half_w_mm = width_mm / 2;
+
+      const center_y = cy; 
+      
+      const p1_y = center_y - r_tire_mm * scale;
+      const p1_x = cx + half_w_mm * scale; 
+      
+      const p2_y = center_y - (r_tire_mm - side_mm * 0.1) * scale; 
+      const p2_x = cx + (half_w_mm - width_mm * 0.05) * scale; 
+      
+      const p3_y = center_y - r_rim_mm * scale;
+      const p3_x = cx + (rim_w_mm/2 * 0.9) * scale; 
+      
+      const p4_y = center_y - r_rim_mm * scale;
+      const p4_x = cx + (rim_w_mm/2 * 0.8) * scale; 
+      
+      const p5_x = p4_x;
+      const p5_y = center_y + r_rim_mm * scale;
+      
+      const p6_x = p3_x;
+      const p6_y = center_y + r_rim_mm * scale;
+
+      const p7_x = p2_x;
+      const p7_y = center_y + (r_tire_mm - side_mm * 0.1) * scale;
+      
+      const p8_x = p1_x;
+      const p8_y = center_y + r_tire_mm * scale;
+
+      const r_center_mm = r_rim_mm * 0.6;
+      const rim_outer_r_px = r_rim_mm * scale + 5;
+      
+      const rim_p1_x = cx;
+      const rim_p1_y = center_y - r_center_mm * scale;
+      const rim_p2_x = cx + rim_w_mm/2 * scale;
+      const rim_p2_y = center_y - rim_outer_r_px;
+      const rim_p3_x = rim_p2_x;
+      const rim_p3_y = center_y + rim_outer_r_px;
+      const rim_p4_x = cx;
+      const rim_p4_y = center_y + r_center_mm * scale;
+      
+      const rim_path = `M ${rim_p1_x} ${rim_p1_y} L ${rim_p2_x} ${rim_p2_y} L ${rim_p3_x} ${rim_p3_y} L ${rim_p4_x} ${rim_p4_y} Z`;
+
+      const rim = document.createElementNS("http://www.w3.org/2000/svg","path");
+      rim.setAttribute("d", rim_path);
+      rim.setAttribute("class", "rim-profile");
+      svg.appendChild(rim);
+      
+      const tire_path = `M ${p1_x} ${p1_y} 
+                         C ${p2_x} ${p2_y}, ${p3_x} ${p3_y}, ${p4_x} ${p4_y}
+                         L ${p5_x} ${p5_y}
+                         C ${p6_x} ${p6_y}, ${p7_x} ${p7_y}, ${p8_x} ${p8_y} 
+                         L ${p8_x} ${p8_y}
+                         L ${p1_x} ${p1_y} Z`;
+
+      const tire = document.createElementNS("http://www.w3.org/2000/svg","path");
+      tire.setAttribute("d", tire_path);
+      if (cx === cx2 && type === 'old') {
+        tire.setAttribute("class", "old-tire-outline");
+      } else {
+        tire.setAttribute("class", "tire-profile");
+      }
+      svg.appendChild(tire);
+
+      drawLine(svg, cx - 5, center_y, cx + half_w_mm * scale + 10, center_y);
+      
+      if (type !== 'old') {
+        
+        drawDimensionLine(svg, p1_x + 20, p1_y, p1_x + 20, p8_y, 
+                          `${metrics.diameter.toFixed(0)} мм (${(metrics.diameter/INCH_TO_MM).toFixed(1)}")`, 0, 'start');
+        
+        drawText(svg, p2_x, p2_y - 5, 
+                 `Профиль: ${metrics.aspect}% (${metrics.side_mm.toFixed(0)} мм)`, 
+                 'label-text', 'end', '#2196f3');
+        
+        drawDimensionLine(svg, cx, p8_y + 10, p8_x, p8_y + 10, 
+                          `${metrics.width_mm} мм (${(metrics.width_mm/INCH_TO_MM).toFixed(1)}")`, 0, 'middle');
+                          
+        drawDimensionLine(svg, rim_p2_x + 10, center_y - r_rim_mm * scale, rim_p2_x + 10, center_y + r_rim_mm * scale, 
+                          `R${metrics.rim_in} (${metrics.rim_mm.toFixed(0)} мм)`, 5, 'start');
+
+        drawDimensionLine(svg, rim_p2_x, center_y - rim_outer_r_px - 10, cx, center_y - rim_outer_r_px - 10,
+                          `Ширина обода ${metrics.rim_w_in}" (${metrics.rim_w_mm.toFixed(0)} мм)`, -5, 'middle');
+        
+        const et_offset_px = et_mm * scale;
+        const wheel_center_x = cx;
+        const mounting_surface_x = wheel_center_x - et_offset_px;
+
+        drawLine(svg, mounting_surface_x, center_y - r_rim_mm * scale - 20, mounting_surface_x, center_y + r_rim_mm * scale + 20, 'dim-line', '0.5'); 
+        
+        drawDimensionLine(svg, mounting_surface_x, center_y + r_tire_mm * scale + 20, wheel_center_x, center_y + r_tire_mm * scale + 20,
+                          `Вылет ET ${et_mm}мм`, -5, 'middle');
+
+      }
+      
+      let title_text;
+      let title_color;
+      if (cx === cx1) {
+          title_text = "Прежний размер";
+          title_color = "#f00";
+      } else {
+          title_text = "Новый размер";
+          title_color = "#2196f3";
+      }
+      
+      drawText(svg, cx, 20, title_text, 'label-text', 'middle', title_color);
+      
+    }
+    
+    drawProfile(cx1, oldM, "new"); 
+    drawProfile(cx2, newM, "new");
+    drawProfile(cx2, oldM, "old"); 
+    
+    drawLine(svg, cx1 + 150, cy, cx2 - 150, cy, 'axis', '1');
+    drawText(svg, w/2, cy - 10, "Сравнение", 'label-text', 'middle');
+  }
+
+  document.getElementById('calc').addEventListener('click', ()=>{
+    const oldM = tireMetrics(
+      +old_w.value, +old_aspect.value, +old_r.value, +old_rimw.value, +old_et.value
+    );
+    const newM = tireMetrics(
+      +new_w.value, +new_aspect.value, +new_r.value, +new_rimw.value, +new_et.value
+    );
+
+    const diamDiffPercent = ((newM.diameter - oldM.diameter)/oldM.diameter*100);
+    const sideWallDiff = newM.side_mm - oldM.side_mm;
+    const revsDiff = (oldM.revs_per_km - newM.revs_per_km) / oldM.revs_per_km * 100;
+    
+    const diamColor = diamDiffPercent.toFixed(2) === "0.00" ? 'black' : (diamDiffPercent > 0 ? 'green' : 'red');
+    const revsColor = revsDiff.toFixed(2) === "0.00" ? 'black' : (revsDiff > 0 ? 'red' : 'green');
+
+    results.innerHTML = `
+      <b>📏 Размеры шин:</b>
+      <ul>
+        <li><b>Старый диаметр:</b> ${oldM.diameter.toFixed(1)} мм</li>
+        <li><b>Новый диаметр:</b> ${newM.diameter.toFixed(1)} мм</li>
+        <li><b>Разница в диаметре:</b> <span style="color: ${diamColor}">${diamDiffPercent.toFixed(2)}%</span></li>
+      </ul>
+      <b>⚙️ Дополнительные расчеты:</b>
+      <ul>
+        <li><b>Боковина (разница):</b> ${sideWallDiff.toFixed(1)} мм</li>
+        <li><b>Погрешность спидометра:</b> <span style="color: ${revsColor}">${Math.abs(revsDiff).toFixed(2)}%</span>
+            (Если старый показывал 100 км/ч, новый покажет: ${(100 * (1 - revsDiff / 100)).toFixed(2)} км/ч)
+        </li>
+      </ul>
+    `;
+
+    renderViz(oldM, newM);
+  });
+
+  document.getElementById('reset').addEventListener('click', () => {
+    document.getElementById('old_w').value = "235";
+    document.getElementById('old_aspect').value = "55";
+    document.getElementById('old_r').value = "17";
+    document.getElementById('old_rimw').value = "8";
+    document.getElementById('old_et').value = "40";
+    document.getElementById('new_w').value = "195";
+    document.getElementById('new_aspect').value = "60";
+    document.getElementById('new_r').value = "24";
+    document.getElementById('new_rimw').value = "7.5";
+    document.getElementById('new_et').value = "40";
+    
+    document.getElementById('results').innerHTML = 'Нажмите "Рассчитать", чтобы увидеть результаты.';
+    document.getElementById('viz').innerHTML = '';
+
+    document.getElementById("calculator").style.display = "none";
+    document.getElementById("openCalc").style.display = "block";
+  });
+</script>
+
+</body>
+</html>
